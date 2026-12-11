@@ -276,12 +276,24 @@
   (#any-of? @function.builtin.exceptions "catch" "fail" "raise" "throw")
 )
 
-((identifier) @function.builtin.io
+((call .
+  [
+    receiver: (identifier) ; Target as a chained call: page.visit("foo")
+    method: (identifier)   ; Target as a regular method call: page().text
+  ] @function.builtin.io)
   (#any-of? @function.builtin.io
-   "binding" "gets" "open" "print" "printf" "putc" "puts" "readline" "readlines" "sleep" "sprintf"
-   "test" "warn"
+    "binding" "gets" "open" "print" "printf" "putc" "puts" "readline" "readlines" "sleep" "sprintf"
+    "test" "warn"
    ; "p" "pp" "j" "jj" "y" "select"
   )
+)
+((identifier) @function.builtin.io
+  (#any-of? @function.builtin.io
+    "binding" "gets" "open" "print" "printf" "putc" "puts" "readline" "readlines" "sleep" "sprintf"
+    "test" "warn"
+    ; "p" "pp" "j" "jj" "y" "select"
+  )
+  (#not-has-parent? @function.builtin.io call)
 )
 
 (call .
@@ -306,11 +318,6 @@
 )
 
 ; Module methods: https://docs.ruby-lang.org/en/3.4/Module.html#method-i-private
-(call .
-  method: (identifier) @keyword.modifier
-  (#any-of? @keyword.modifier "public" "protected" "private")
-)
-
 (call .
   method: (identifier) @function.builtin.module.attribute
   (#any-of? @function.builtin.module.attribute "attr" "attr_accessor" "attr_reader" "attr_writer")
@@ -730,6 +737,15 @@
       "class_spy" "object_spy"
     )
 ))
+((#is-rspec-or-cucumber?)
+  (identifier) @rails.test.helper
+  (#any-of? @rails.test.helper
+    "described_class" "double" "instance_double" "class_double" "object_double" "spy" "instance_spy"
+    "class_spy" "object_spy"
+  )
+  (#not-has-parent? @rails.test.helper call)
+)
+
 ((#is-rspec-or-cucumber?)
   (call .
     method: (identifier) @rails.test.action
