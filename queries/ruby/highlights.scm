@@ -6,6 +6,10 @@
 ; Neovim treesitter highlight groups: https://neovim.io/doc/user/treesitter/#treesitter-highlight
 ; nvim-treesitter highlights file:    https://github.com/nvim-treesitter/nvim-treesitter/blob/main/runtime/queries/ruby/highlights.scm
 
+; Method calls are matched as `(_ . method: ...)`, not `(call . method: ...)`. Only `call` nodes have
+; `method:` and `receiver:` fields, and tree-sitter spends ~7 ms compiling each pattern whose parent is
+; `call`, against well under 1 ms for a wildcard parent.
+
 
 ; Declarations and definitions.
 [
@@ -64,7 +68,7 @@
   "until"
   "while"
 ] @keyword.repeat
-(call . method: (identifier) @keyword.repeat (#eq? @keyword.repeat "loop"))
+(_ . method: (identifier) @keyword.repeat (#eq? @keyword.repeat "loop"))
 
 [
   "and"
@@ -256,27 +260,27 @@
 )
 
 ; Kernel "builtin" methods: https://docs.ruby-lang.org/en/3.4/Kernel.html
-(call .
+(_ .
   method: (identifier) @function.builtin.querying.magic
   (#any-of? @function.builtin.querying.magic "__callee__" "__dir__" "__method__")
 )
 
-(call .
+(_ .
   method: (identifier) @function.builtin.querying
   (#any-of? @function.builtin.querying "caller" "caller_locations")
 )
 
-(call .
+(_ .
   method: (identifier) @function.builtin.exiting
   (#any-of? @function.builtin.exiting "abort" "at_exit" "exit" "exit!")
 )
 
-(call .
+(_ .
   method: (identifier) @function.builtin.exceptions
   (#any-of? @function.builtin.exceptions "catch" "fail" "raise" "throw")
 )
 
-((call .
+((_ .
   [
     receiver: (identifier) ; Target as a chained call: page.visit("foo")
     method: (identifier)   ; Target as a regular method call: page().text
@@ -296,34 +300,34 @@
   (#not-has-parent? @function.builtin.io call)
 )
 
-(call .
+(_ .
   method: (identifier) @function.builtin.procs
   (#any-of? @function.builtin.procs "lambda" "proc")
 )
 
-(call .
+(_ .
   method: (identifier) @function.builtin.subprocesses
   (#any-of? @function.builtin.subprocesses "exec" "fork" "spawn" "system" "syscall" "trap")
 )
 
-(call .
+(_ .
   method: (identifier) @keyword.import
   (#any-of? @keyword.import "autoload" "gem" "load" "require" "require_relative")
 )
 
 
-(call .
+(_ .
   method: (identifier) @function.builtin.eval
   (#any-of? @function.builtin.eval "eval" "class_eval" "instance_eval" "module_eval")
 )
 
 ; Module methods: https://docs.ruby-lang.org/en/3.4/Module.html#method-i-private
-(call .
+(_ .
   method: (identifier) @function.builtin.module.attribute
   (#any-of? @function.builtin.module.attribute "attr" "attr_accessor" "attr_reader" "attr_writer")
 )
 
-(call .
+(_ .
   method: (identifier) @function.builtin.module.exec
   (#any-of? @function.builtin.module.exec
    "alias_method" "class_exec" "module_exec" "define_method" "define_singleton_method"
@@ -331,17 +335,17 @@
   )
 )
 
-(call .
+(_ .
   method: (identifier) @function.builtin.module.const
   (#any-of? @function.builtin.module.const "const_defined?" "const_get" "const_set" "remove_const")
 )
 
-(call .
+(_ .
   method: (identifier) @keyword.import.include
   (#any-of? @keyword.import.include "extend" "include" "prepend" "refine" "using")
 )
 
-(call .
+(_ .
   method: (identifier) @keyword.modifier
   (#any-of? @keyword.modifier
     "public" "protected" "private" "public_class_method" "private_class_method"
@@ -441,7 +445,7 @@
 ((comment) @comment.todo (#lua-match? @comment.todo "XXX")      )
 
 ; Rails-wide app macros from rails.vim's application-aware section.
-(call .
+(_ .
   method: (identifier) @rails.attribute
   (#any-of? @rails.attribute
     "class_attribute"
@@ -450,27 +454,27 @@
     "thread_cattr_accessor" "thread_cattr_reader" "thread_cattr_writer"
     "thread_mattr_accessor" "thread_mattr_reader" "thread_mattr_writer"))
 
-(call .
+(_ .
   method: (identifier) @rails.macro
   (#any-of? @rails.macro "alias_attribute" "concern" "concerning" "delegate" "delegate_missing_to" "with_options"))
 
 ; app/{channels,controllers,helpers,jobs,mailers,models}/*.rb and app/views/*.
 ((#is-rails-app-ruby?)
-  (call .
+  (_ .
     method: (identifier) @rails.helper
     (#eq? @rails.helper "logger")
 ))
 
 ; app/models/*_observer.rb.
 ((#is-rails-model-observer?)
-  (call .
+  (_ .
     method: (identifier) @rails.macro
     (#eq? @rails.macro "observe")
 ))
 
 ; app/models/*.rb.
 ((#is-active-record?)
-  (call .
+  (_ .
     method: (identifier) @rails.macro
     (#any-of? @rails.macro
       "accepts_nested_attributes_for" "attr_readonly" "attribute" "encrypts" "enum" "normalizes" "serialize"
@@ -479,12 +483,12 @@
     )
 ))
 ((#is-active-record?)
-  (call .
+  (_ .
     method: (identifier) @rails.entity
     (#any-of? @rails.entity "belongs_to" "has_one" "composed_of" "has_many" "has_and_belongs_to_many")
 ))
 ((#is-active-record?)
-  (call .
+  (_ .
     method: (identifier) @rails.callback
     (#any-of? @rails.callback
       "before_validation" "after_validation"
@@ -496,7 +500,7 @@
     )
 ))
 ((#is-active-record?)
-  (call .
+  (_ .
     method: (identifier) @rails.validation
     (#any-of? @rails.validation
       "validates" "validates_acceptance_of" "validates_associated" "validates_confirmation_of" "validates_each"
@@ -507,24 +511,24 @@
 
 ; app/jobs/*.rb.
 ((#is-rails-job?)
-  (call .
+  (_ .
     method: (identifier) @rails.macro
     (#eq? @rails.macro "queue_as")
 ))
 ((#is-rails-job?)
-  (call .
+  (_ .
     method: (identifier) @rails.macro
     (#any-of? @rails.macro "rescue_from" "retry_on" "discard_on")
 ))
 ((#is-rails-job?)
-  (call .
+  (_ .
     method: (identifier) @rails.callback
     (#any-of? @rails.callback "before_enqueue" "around_enqueue" "after_enqueue" "before_perform" "around_perform" "after_perform")
 ))
 
 ; app/helpers/*_helper.rb and app/views/*.
 ((#is-rails-helper-or-view?)
-  (call .
+  (_ .
   method: (identifier) @rails.view_helper
     (#any-of? @rails.view_helper
       "action_name" "asset_path" "asset_url" "atom_feed" "audio_path" "audio_tag" "audio_url" "auto_discovery_link_tag"
@@ -564,17 +568,17 @@
 
 ; app/controllers/*.rb.
 ((#is-rails-controller?)
-  (call .
+  (_ .
     method: (identifier) @rails.helper
     (#any-of? @rails.helper "params" "request" "response" "session" "headers" "cookies" "flash")
 ))
 ((#is-rails-controller?)
-  (call .
+  (_ .
     method: (identifier) @rails.macro
     (#any-of? @rails.macro "protect_from_forgery" "skip_forgery_protection" "http_basic_authenticate_with" "respond_to")
 ))
 ((#is-rails-controller?)
-  (call .
+  (_ .
     method: (identifier) @rails.response
     (#any-of? @rails.response
       "render" "head" "redirect_to" "redirect_back" "redirect_back_or_to" "respond_with" "send_data" "send_file"
@@ -585,12 +589,12 @@
 
 ; app/controllers/*.rb, app/mailers/*.rb, app/models/*_mailer.rb.
 ((#is-rails-controller-or-mailer?)
-  (call .
+  (_ .
     method: (identifier) @rails.helper
     (#eq? @rails.helper "render_to_string")
 ))
 ((#is-rails-controller-or-mailer?)
-  (call .
+  (_ .
     method: (identifier) @rails.callback
     (#any-of? @rails.callback
       "before_action" "append_before_action" "prepend_before_action" "after_action" "append_after_action"
@@ -599,38 +603,38 @@
     )
 ))
 ((#is-rails-controller-or-mailer?)
-  (call .
+  (_ .
     method: (identifier) @rails.macro
     (#any-of? @rails.macro "helper" "helper_attr" "helper_method" "layout" "rescue_from")
 ))
 
 ; app/mailers/*.rb and app/models/*_mailer.rb.
 ((#is-rails-mailer?)
-  (call .
+  (_ .
     method: (identifier) @rails.response
     (#any-of? @rails.response "mail" "render" "headers")
 ))
 ((#is-rails-mailer?)
-  (call .
+  (_ .
     method: (identifier) @rails.helper
     (#any-of? @rails.helper "headers" "params" "attachments")
 ))
 ((#is-rails-mailer?)
-  (call .
+  (_ .
     method: (identifier) @rails.macro
     (#any-of? @rails.macro "default" "register_interceptor" "register_interceptors" "register_observer" "register_observers")
 ))
 
 ; app/*/concerns/*.rb.
 ((#is-rails-concern?)
-  (call .
+  (_ .
     method: (identifier) @rails.macro
     (#any-of? @rails.macro "included" "class_methods")
 ))
 
 ; URL helpers in controllers/helpers/mailers/views/request specs/system tests.
 ((#is-rails-url-helper-context?)
-  (call .
+  (_ .
     method: (identifier) @rails.url_helper
     (#any-of? @rails.url_helper
       "url_for" "polymorphic_path" "polymorphic_url" "edit_polymorphic_path" "edit_polymorphic_url"
@@ -640,7 +644,7 @@
 
 ; db/migrate/*.rb and db/schema.rb.
 ((#is-rails-schema?)
-  (call .
+  (_ .
     method: (identifier) @rails.schema
     (#any-of? @rails.schema
       "create_table" "change_table" "drop_table" "rename_table" "create_join_table" "drop_join_table" "create_schema"
@@ -653,14 +657,14 @@
 
 ; *.rake and Rakefile*.
 ((#is-ruby-rake?)
-  (call .
+  (_ .
     method: (identifier) @rails.rake
     (#any-of? @rails.rake "task" "file" "namespace" "desc")
 ))
 
 ; config/routes*.rb.
 ((#is-rails-routes?)
-  (call .
+  (_ .
     method: (identifier) @rails.route
     (#any-of? @rails.route
       "resource" "resources" "collection" "member" "new" "nested" "shallow"
@@ -670,14 +674,14 @@
     )
 ))
 ((#is-rails-routes?)
-  (call .
+  (_ .
     method: (identifier) @rails.helper
     (#eq? @rails.helper "redirect")
 ))
 
 ; Minitest/Cucumber tests.
 ((#is-rails-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.assertion
     (#any-of? @rails.assertion
       "assert_block" "assert_empty" "assert_equal" "assert_in_delta" "assert_in_epsilon" "assert_includes"
@@ -695,12 +699,12 @@
 
 ; RSpec specs.
 ((#is-rspec?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.helper
     (#eq? @rails.test.helper "subject")
 ))
 ((#is-rspec?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.macro
     (#any-of? @rails.test.macro
       "let" "let!" "given" "subject" "before" "after" "around" "background" "setup" "teardown"
@@ -710,24 +714,24 @@
     )
 ))
 ((#is-rspec?)
-  (call .
+  (_ .
     method: (identifier) @rails.debug
     (#any-of? @rails.debug "fcontext" "fdescribe" "fit" "fexample" "fspecify")
 ))
 ((#is-rspec?)
-  (call .
+  (_ .
     method: (identifier) @rails.pending
     (#any-of? @rails.pending "xcontext" "xdescribe" "xfeature" "xit" "xexample" "xspecify" "xscenario")
 ))
 ((#is-rspec-or-cucumber?)
-  (call .
+  (_ .
     method: (identifier) @rails.assertion
     (#any-of? @rails.assertion
       "pending" "skip" "expect" "is_expected" "expect_any_instance_of" "allow" "allow_any_instance_of"
     )
 ))
 ((#is-rspec-or-cucumber?)
-  (call .
+  (_ .
     [
       method: (identifier)
       receiver: (identifier)
@@ -747,29 +751,29 @@
 )
 
 ((#is-rspec-or-cucumber?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.action
     (#any-of? @rails.test.action "stub_const" "hide_const")
 ))
 
 ; Rails test helpers/macros/assertions.
 ((#is-rails-unit-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.macro
     (#any-of? @rails.test.macro "test" "setup" "teardown")
 ))
 ((#is-rails-spec-or-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.macro
     (#any-of? @rails.test.macro "fixtures" "use_transactional_tests" "use_instantiated_fixtures")
 ))
 ((#is-rails-spec-or-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.helper
     (#eq? @rails.test.helper "file_fixture")
 ))
 ((#is-rails-unit-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.assertion
     (#any-of? @rails.assertion
       "assert_difference" "assert_no_difference" "assert_changes" "assert_no_changes"
@@ -777,33 +781,33 @@
     )
 ))
 ((#is-rails-unit-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.action
     (#any-of? @rails.test.action "travel" "travel_to" "travel_back" "freeze_time" "unfreeze_time")
 ))
 ((#is-rails-controller-integration-system-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.assertion
     (#any-of? @rails.assertion
       "assert_response" "assert_redirected_to" "assert_template" "assert_recognizes" "assert_generates" "assert_routing"
     )
 ))
 ((#is-rails-controller-helper-integration-system-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.assertion
     (#any-of? @rails.assertion
       "assert_dom_equal" "assert_dom_not_equal" "assert_select" "assert_select_encoded" "assert_select_email"
     )
 ))
 ((#is-rails-controller-helper-integration-system-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.helper
     (#eq? @rails.test.helper "css_select")
 ))
 
 ; Rails system tests.
 ((#is-rails-system-test?)
-  (call .
+  (_ .
     method: (identifier) @rails.assertion
     (#any-of? @rails.assertion
       "assert_matches_css" "assert_matches_selector" "assert_matches_xpath" "refute_matches_css" "refute_matches_selector"
@@ -820,52 +824,52 @@
 
 ; RSpec Rails subdirectories.
 ((#is-rspec-controller?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.macro
     (#eq? @rails.test.macro "render_views")
 ))
 ((#is-rspec-controller?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.helper
     (#eq? @rails.test.helper "assigns")
 ))
 ((#is-rspec-helper?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.action
     (#eq? @rails.test.action "assign")
 ))
 ((#is-rspec-helper?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.helper
     (#eq? @rails.test.helper "helper")
 ))
 ((#is-rspec-view?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.action
     (#any-of? @rails.test.action "assign" "render")
 ))
 ((#is-rspec-view?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.helper
     (#eq? @rails.test.helper "rendered")
 ))
 
 ; Controller/request/integration specs/tests.
 ((#is-rails-request-test-context?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.action
     (#any-of? @rails.test.action
      "get" "post" "put" "patch" "delete" "head" "process" "follow_redirect!" "get_via_redirect" "post_via_redirect"
     )
 ))
 ((#is-rails-request-test-context?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.helper
     (#any-of? @rails.test.helper "request" "response" "flash" "session" "cookies" "fixture_file_upload")
 ))
 
 ((#is-rails-system-test-or-feature-spec?)
-  (call .
+  (_ .
     method: (identifier) @rails.test.action
     (#any-of? @rails.test.action
       "evaluate_script" "execute_script" "go_back" "go_forward" "open_new_window" "save_and_open_page" "save_and_open_screenshot"
@@ -876,7 +880,7 @@
 ))
 
 ((#is-rails-system-test-or-feature-spec?)
-  (call .
+  (_ .
     [
       receiver: (identifier) ; Target as a chained call: page.visit("foo")
       method: (identifier)   ; Target as a regular method call: page().text
